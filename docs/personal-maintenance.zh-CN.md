@@ -1,16 +1,16 @@
 # 个人维护说明
 
-## 本地副本
+## Fork 仓库
 
-个人副本位于 `%USERPROFILE%\Tools\Codex-DSH-Orchestrator-personal`，当前包版本为 `0.1.0-personal.1`，维护分支为 `personal/maintenance`。它从上游提交 `f68966d` 分出，保留原有 Git 历史供本机查阅，并已移除 `origin` 远端配置。后续更新在本地完成，不会自动跟随原作者仓库。
+维护仓库位于 `E:\ProgramData\workspace\source\repos\AI\Codex-DSH-Orchestrator`。`origin` 指向用户的 GitHub fork，`upstream` 指向原作者仓库。当前工作分支为 `personal/maintenance`，基于 fork 的 `main` 提交 `428c69f`，保留了 fork 后续提交，并包含两笔 DSH 适配提交和一笔本地迁移记录。迁移时没有向远端推送。
 
-截至 2026 年 12 月 22 日，上游发布页最新条目仍为 `v0.1.0-alpha.6`，与本副本的起始提交一致。后续维护无需重新追随上游发布，除非用户明确要求比对或合并变更。
+当前包版本为 `0.1.0-personal.1`。此前维护副本中的 DSH 适配和依赖锁文件安全补丁已移入 fork 分支。旧本地副本保留在 `%USERPROFILE%\Tools`，Codex 的 MCP 配置和启动器已改用本仓库。
 
-原工作目录里已有的 `package-lock.json` 修改也一并保留。它更新了若干传递依赖的补丁版本，没有更改直接依赖范围。
+工作区目录 `作业\_技术归档\DSH\协作桥\Codex-DSH-Orchestrator` 是指向本仓库的目录联接。全局 Skill 安装目录仍是独立副本，目前其中的 `SKILL.md` 和 `agents\openai.yaml` 与仓库版本逐文件哈希一致。
 
 ## 当前 DSH 适配
 
-本机 DeepSeek Harness Desktop 的文件版本为 `0.3.0-rc.4`。截至 2026 年 12 月 22 日，官方 Releases 页面显示该版本是最新发布版本。
+此前核对的本机 DeepSeek Harness Desktop 文件版本为 `0.3.0-rc.4`。本机 Gateway 当前未报告产品版本，因此实际产品版本兼容性仍标记为未验证。
 
 DSH `0.3.0-rc.4` 的 API 注册表使用无参数 `models/catalog` 返回默认模型、可路由 provider、分组模型与 provider 错误。模型说明、推理选项和 badge 均按当前 schema 接收，推理选项列表允许为空。会话当前选择仍以 `session/projections` 的 `modelSelection` 为准。
 
@@ -21,12 +21,14 @@ DSH `0.3.0-rc.4` 的 API 注册表使用无参数 `models/catalog` 返回默认�
 在 PowerShell 中运行：
 
 ```powershell
-Set-Location (Join-Path $env:USERPROFILE 'Tools/Codex-DSH-Orchestrator-personal')
+Set-Location 'E:\ProgramData\workspace\source\repos\AI\Codex-DSH-Orchestrator'
 npm ci
 npm run check
 ```
 
-`npm run check` 会构建 TypeScript 并运行完整合成测试。MCP 入口是 `dist/index.js`。Codex 的 `dsh_agentlink` 配置应指向此入口，配置文件变更要等 MCP 重载后才会对新进程生效。
+`npm ci` 已审计 102 个包并报告 0 项漏洞。`npm run check` 会构建 TypeScript 并运行合成测试。本次结果为 314 项测试，其中 308 项通过、6 项跳过、0 项失败。MCP 入口是 `dist/index.js`。配置或代码更新要等 Codex 重启并重新加载 MCP 后才会用于新进程。
+
+2026 年 12 月 22 日，Gateway 状态为 `connected`，通过继承的 `deepseek-account / deepseek-flash` 路由完成了一次短文本模型请求。DSH 返回了测试指定内容。该连接和模型往返测试不验证本机 DSH 产品版本。
 
 ## 后续维护
 
