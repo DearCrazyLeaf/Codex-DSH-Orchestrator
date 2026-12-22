@@ -51,7 +51,7 @@ const dshModelCatalogModelSchema = z
     inputModalities: z.array(nonEmptyString).optional(),
     reasoning: z
       .object({
-        efforts: z.array(dshModelReasoningEffortSchema).min(1),
+        efforts: z.array(dshModelReasoningEffortSchema),
         defaultEffort: nonEmptyString.optional(),
       })
       .passthrough()

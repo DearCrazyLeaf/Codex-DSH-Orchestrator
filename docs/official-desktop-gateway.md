@@ -2,7 +2,7 @@
 
 The official DeepSeek Harness Desktop uses the authenticated Gateway adapter. Select it with `--gateway`. The legacy rc.6 adapter remains the setup default; protocols are selected explicitly.
 
-The wire reference is `dsh-v0.2.1-rc.2` (`687f282`). The rc.3 source review found the scoped Connection/Gateway contracts unchanged and added synthetic model-catalog regressions. See [Validation](validation.md) for automated and live evidence.
+The wire reference is `dsh-v0.2.1-rc.2` (`687f282`). The local personal build also targets DSH Desktop `0.3.0-rc.4`, whose model catalog endpoint is `models/catalog`. The adapter falls back to `session/modelCatalog` only when the current endpoint is reported as unsupported. See [Validation](validation.md) for synthetic contract tests and historical upstream evidence.
 
 ## Install and preview
 
@@ -134,11 +134,11 @@ The helper's Windows caller queries have a 30-second bound; macOS queries use a 
 
 ## Models and capabilities
 
-- Session route inspection uses `session/modelCatalog` plus the exact `modelSelection` projection. Only an explicitly empty selection permits inheriting the global default; missing projection data is refused.
+- Current DSH route inspection reads `models/catalog` plus the exact `modelSelection` projection. A legacy `session/modelCatalog` endpoint is tried only after an unsupported-endpoint response. Only an explicitly empty selection permits inheriting the global default; missing projection data is refused.
 - Flash recognizes current `deepseek-flash` and legacy `deepseek-v4-flash`; Pro requires its own advertised `deepseek-v4-pro`. Account/API-key boundaries and advertised reasoning efforts are checked on every selection, then re-read before prompting.
-- rc.3 can change model availability through provider listing, cache and client-version gates. The bridge follows the Host catalog; it does not bypass `CLIENT_UPGRADE_REQUIRED` or `MODEL_UNSUPPORTED`. Synthetic rejection tests prove no selection/prompt replay or ModLens switch.
+- DSH can change model availability through provider listing, cache and client-version gates. The bridge follows the Host catalog; it does not bypass `CLIENT_UPGRADE_REQUIRED` or `MODEL_UNSUPPORTED`. Synthetic rejection tests prove no selection/prompt replay or ModLens switch.
 - Explicit selection persists the selection as DSH's global default. Use `inherit` for an installation smoke.
-- The scoped rc.3 session catalog omits image modalities. Native vision requires trustworthy exact-route image evidence. The legacy exception is limited to `deepseek-official/deepseek-v4-flash-vision-exp` and an explicit text-only declaration overrides it.
+- The DSH `0.3.0-rc.4` catalog schema omits image modalities. Native vision requires trustworthy exact-route image evidence. The legacy exception is limited to `deepseek-official/deepseek-v4-flash-vision-exp` and an explicit text-only declaration overrides it.
 - rc.3 provider source includes `discoverModels` callbacks, but callback presence does not establish an authenticated `llm/discoverModels` wire capability. The bridge continues to use session metadata.
 - Pending queues come from the mapped root's exact follow snapshot: `next-turn` is queued and `next-step` is steering. Invalid, missing, duplicate or mismatched-cut data makes the queue unknown. Queue removal is non-atomic, and already-claimed items are reported separately.
 - Ordinary questions/approvals are scoped to mapped roots and the current event generation. Human replies are sent at most once; timed question ownership stays with the Host. Subagent-mode discovery remains unavailable. Settled/cancelled interactions cannot be replayed within the same bounded generation.

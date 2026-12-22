@@ -140,8 +140,17 @@ export class GatewayDshClient implements DshApi {
     return this.rpc("session/create", { request: payload }, dshSessionCreateValueSchema, signal);
   }
 
+  private async modelCatalog(signal?: AbortSignal) {
+    try {
+      return await this.wire.call("models/catalog", {}, catalogSchema, signal);
+    } catch (error) {
+      if (!(error instanceof GatewayConnectionError) || error.rpcCode !== "gateway/endpoint-not-found") throw error;
+      return this.wire.call("session/modelCatalog", {}, catalogSchema, signal);
+    }
+  }
+
   async sessionModels(sessionId: string, signal?: AbortSignal) {
-    const catalog = await this.wire.call("session/modelCatalog", {}, catalogSchema, signal);
+    const catalog = await this.modelCatalog(signal);
     const projection = await this.wire.call("session/projections", { request: { sessionId } }, z.unknown(), signal);
     const parsed = projectionsSchema.safeParse(projection.value);
     if (!parsed.success) throw new DshRpcError("gateway/projections-unavailable",

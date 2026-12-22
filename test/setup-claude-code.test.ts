@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -19,6 +19,7 @@ import {
   resolveClaudeCodeProjectRoot,
 } from "../src/setup-claude-code.js";
 import { assertModePreserved, assertPortablePrivateMode } from "./support/platform.js";
+import { createSymlinkOrSkip } from "./support/symlink.js";
 
 function planFor(projectRoot: string, replace = false) {
   return createClaudeCodeInstallPlan({
@@ -158,7 +159,7 @@ test("Claude Code setup refuses symlinked project .mcp.json", async (context) =>
   const targetPath = join(directory, "target.json");
   const configPath = join(directory, ".mcp.json");
   await writeFile(targetPath, "{}\n");
-  await symlink(targetPath, configPath);
+  if (!await createSymlinkOrSkip(context, targetPath, configPath)) return;
 
   await assert.rejects(() => readConfigSnapshot(configPath), /refusing to replace symlinked config/);
 });
@@ -259,7 +260,7 @@ test("Claude Code setup refuses symlinked project skill target or parent directo
   const outside = await mkdtemp(join(tmpdir(), "dsh-agentlink-claude-outside-"));
   context.after(() => rm(outside, { recursive: true, force: true }));
 
-  await symlink(outside, join(directory, ".claude"));
+  if (!await createSymlinkOrSkip(context, outside, join(directory, ".claude"), "junction")) return;
   await assert.rejects(
     () => installClaudeCodeSkill({ projectRoot: directory, replaceSkill: false, content: "canonical skill\n" }),
     /symlinked directory/,
@@ -270,7 +271,7 @@ test("Claude Code setup refuses symlinked project skill target or parent directo
   const target = join(directory, ".claude", "skills", "claude-code-dsh", "SKILL.md");
   const outsideFile = join(outside, "SKILL.md");
   await writeFile(outsideFile, "outside\n");
-  await symlink(outsideFile, target);
+  if (!await createSymlinkOrSkip(context, outsideFile, target)) return;
 
   await assert.rejects(
     () => installClaudeCodeSkill({ projectRoot: directory, replaceSkill: true, content: "canonical skill\n" }),

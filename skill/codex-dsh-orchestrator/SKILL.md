@@ -60,7 +60,7 @@ Explicit `session.selectModel` persists the selection as DSH's global default on
 - If visual-policy fields are omitted, an explicitly supplied legacy ModLens profile remains compatible.
 - If `visualRouting.fallback.used=true`, show its short non-sensitive `notice` at task end. Report a failed fallback as a failure.
 
-The rc.3 Gateway session catalog omits modalities. A Vision name, provider default or source callback alone cannot establish active image support. Missing evidence and `CLIENT_UPGRADE_REQUIRED`/`MODEL_UNSUPPORTED` are stopping conditions, not fallback triggers.
+The DSH 0.3.0-rc.4 `models/catalog` schema omits image modalities. A Vision name, provider default or source callback alone cannot establish active image support. Missing evidence and `CLIENT_UPGRADE_REQUIRED`/`MODEL_UNSUPPORTED` are stopping conditions, not fallback triggers.
 
 The bridge sends text prompts and DSH-accessible absolute local image paths. If DSH cannot access the image, report the missing input. Images are not uploaded by the bridge.
 

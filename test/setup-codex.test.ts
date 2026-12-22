@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { chmod, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -22,6 +22,7 @@ import {
   validateDesktopAutoPlatform,
   verifyCodexMcpConfig,
 } from "../src/setup-codex.js";
+import { createSymlinkOrSkip } from "./support/symlink.js";
 
 const block = renderMcpConfig({
   nodePath: "/Applications/Node Runtime/bin/node",
@@ -386,7 +387,7 @@ test("setup refuses symlinked config files", async (context) => {
   const targetPath = join(directory, "target.toml");
   const configPath = join(directory, "config.toml");
   await writeFile(targetPath, `model = "gpt-test"\n`);
-  await symlink(targetPath, configPath);
+  if (!await createSymlinkOrSkip(context, targetPath, configPath)) return;
 
   await assert.rejects(() => installMcpConfigFile(configPath, block, false), /refusing to replace symlinked/);
   assert.equal(await readFile(targetPath, "utf8"), `model = "gpt-test"\n`);

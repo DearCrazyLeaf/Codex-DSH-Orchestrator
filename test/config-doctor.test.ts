@@ -9,6 +9,7 @@ import { DshTransportError } from "../src/dsh-client.js";
 import { runDoctor } from "../src/doctor.js";
 import { collectLockDiagnostics } from "../src/lock-doctor.js";
 import { FakeDshApi } from "./support/fakes.js";
+import { createSymlinkOrSkip } from "./support/symlink.js";
 
 const TASK_ID = "dsh_0123456789ab";
 
@@ -229,7 +230,7 @@ test("ledgers enumeration uses a max-plus-one opendir observation rather than a 
   }
 });
 
-test("lock diagnostics report symlink types without following targets", async () => {
+test("lock diagnostics report symlink types without following targets", async (context) => {
   const homeDir = await makeHome();
   const externalDir = await fs.mkdtemp(join(tmpdir(), "doctor-symlink-ext-"));
   try {
@@ -237,7 +238,7 @@ test("lock diagnostics report symlink types without following targets", async ()
     await fs.mkdir(target, { recursive: true });
     await fs.writeFile(join(target, "owner.json"), ownerFile("SECRET-external-token"), { flag: "wx" });
     await fs.mkdir(join(homeDir, "claims"), { recursive: true });
-    await fs.symlink(target, join(homeDir, "claims", "registry.lock"));
+    if (!await createSymlinkOrSkip(context, target, join(homeDir, "claims", "registry.lock"))) return;
 
     const diagnostics = await collectLockDiagnostics(homeDir);
     const registry = diagnostics.locks.find((lock) => lock.kind === "registry")!;

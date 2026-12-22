@@ -65,11 +65,11 @@ The automated contract covers:
 - Omitting visual-policy fields preserves an explicitly supplied legacy `modelProfile="modlens-flash"`.
 - Text prompts carry DSH-accessible image paths; image bytes are not uploaded by the bridge.
 
-The official rc.3 session catalog omits modalities. A model name alone cannot authorize image input. The separately scoped legacy vision exception and Code Mode instructions are described in [Gateway capabilities](official-desktop-gateway.md#models-and-capabilities).
+The DSH `0.3.0-rc.4` catalog omits image modalities. A model name alone cannot authorize image input. The separately scoped legacy vision exception and Code Mode instructions are described in [Gateway capabilities](official-desktop-gateway.md#models-and-capabilities).
 
-## rc.3 catalog regressions
+## Model-catalog compatibility
 
-`test/rc3-model-contract.test.ts` exercises the real adapter against a synthetic Gateway:
+`test/model-catalog-contract.test.ts` exercises the adapter against a synthetic Gateway. It uses the current `models/catalog` endpoint and separately verifies the legacy `session/modelCatalog` fallback:
 
 - Fresh session projections take precedence over the global default.
 - Model withdrawal/restoration and changing effort availability are reflected on the next read.

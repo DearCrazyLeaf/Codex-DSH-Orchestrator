@@ -17,7 +17,8 @@ export interface GatewayFailureDiagnostic {
 /** Deliberately contains no URL, raw response, credential, or underlying cause. */
 export class GatewayConnectionError extends DshTransportError {
   constructor(readonly code: GatewayFailureCode, message: string,
-    readonly rpcCode?: "session/queue-item-not-found", readonly diagnostic?: GatewayFailureDiagnostic) {
+    readonly rpcCode?: "session/queue-item-not-found" | "gateway/endpoint-not-found",
+    readonly diagnostic?: GatewayFailureDiagnostic) {
     super(message);
     this.name = "GatewayConnectionError";
   }
@@ -235,7 +236,9 @@ export class GatewayConnection {
         signal: requestSignal,
       });
       if (response.status === 401 || response.status === 403) throw failure("auth_rejected");
-      // A missing/method-incompatible endpoint is not a network outage. Stop
+      if (response.status === 404) throw new GatewayConnectionError("unsupported_protocol",
+        "Official Harness does not expose this Gateway endpoint", "gateway/endpoint-not-found");
+      // Other method-incompatible responses are not network outages. Stop
       // background reconnect rather than repeatedly minting API Peers against
       // an incompatible Host. Keep untrusted response bodies out of errors.
       if (response.status >= 400 && response.status < 500) throw failure("unsupported_protocol");
@@ -257,7 +260,7 @@ export class GatewayConnection {
       const safe = signal?.aborted ? failure("aborted")
         : error instanceof GatewayConnectionError ? error : failure("transport_failure");
       // A rejected business RPC doesn't revoke an otherwise healthy Peer.
-      if (safe.code !== "rpc_rejected") this.#release(peer);
+      if (safe.code !== "rpc_rejected" && safe.rpcCode !== "gateway/endpoint-not-found") this.#release(peer);
       throw safe;
     }
   }

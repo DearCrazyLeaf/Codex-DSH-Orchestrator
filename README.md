@@ -6,11 +6,13 @@
 
 Codex-DSH-Orchestrator lets Codex delegate bounded work to DeepSeek Harness (DSH), follow its progress, continue the same session and review the result. Codex keeps planning and final acceptance; DSH handles implementation, code search, refactoring and tests.
 
+This checkout is the local personal-maintenance copy, version `0.1.0-personal.1`, on branch `personal/maintenance`. It retains the source history but has no configured remote. The installed DSH `0.3.0-rc.4` uses `models/catalog`; this copy supports that endpoint and a read-only fallback for older Hosts. See the [personal maintenance guide](docs/personal-maintenance.zh-CN.md).
+
 ## Project boundary
 
 The connect-only MCP server is registered as `dsh_agentlink` and connects to a user-managed DSH Host. Desktop startup, login, permissions and model credentials stay with the user; approvals require human confirmation. It is not a DSH Cordis bundle. Do not install it with `dsh plugin --profile ... add ...`.
 
-This is an independently maintained derivative of [dsh-Agentlink](https://github.com/hootandy321/dsh-Agentlink). The upstream MIT license and attribution are retained in [LICENSE](LICENSE) and [NOTICE](NOTICE). The project is independent of DeepSeek, OpenAI and the upstream maintainers.
+This copy is based on commit `f68966d` of [Fly2Kiana/Codex-DSH-Orchestrator](https://github.com/Fly2Kiana/Codex-DSH-Orchestrator), which derives from [dsh-Agentlink](https://github.com/hootandy321/dsh-Agentlink). The MIT license and attribution are retained in [LICENSE](LICENSE) and [NOTICE](NOTICE). Removing the local Git remote prevents automatic updates from the source project.
 
 ## Quick start
 
@@ -22,36 +24,24 @@ Requirements: Node.js 22+, npm, Git, Codex and the official DeepSeek Harness Des
 | Official Gateway at a known origin | `--gateway --host <origin> --no-preset` |
 | Legacy rc.6 Web Host or community Windows Desktop | Use the [legacy configuration](docs/manual-configuration.md#legacy-host) |
 
-This `0.1.0-alpha.6` source snapshot includes official Desktop support on Windows and macOS. Both Windows and Apple Silicon Mac completed an inherited read-only task and same-session follow-up. Source CI covers all nine Ubuntu/Windows/macOS and Node 22/24/26 combinations; public CodeQL and the maintainer-author gate also passed. [Validation](docs/validation.md) records the tested builds and remaining limits. Published tags and release artifacts are listed on [Releases](https://github.com/Fly2Kiana/Codex-DSH-Orchestrator/releases).
+The upstream baseline is `0.1.0-alpha.6`, with historical Windows/macOS Desktop acceptance and CI recorded in [Validation](docs/validation.md). Those records do not establish live acceptance for this personal version.
 
 ### Recommended: copy/paste the Agent installation prompt
 
 ```text
-Install Codex-DSH-Orchestrator from https://github.com/Fly2Kiana/Codex-DSH-Orchestrator
-in a stable tools directory I approve. Check Node.js 22+, npm, Git and the selected source revision.
-Run npm ci and npm run check. For official Desktop, preview:
-npm run setup -- --yes --gateway --desktop-auto --no-preset --dry-run
-
-Show the MCP and Skill targets and any conflicts. For use across projects, choose one user Skill
-target; for repository-only use, retain .agents/skills/codex-dsh-orchestrator. Existing legacy
-global Skill installations should be updated in place. Ask before --replace or --replace-skill.
-Install only the reviewed targets, retain backups, and report any partial installation.
-
-Leave my apps and active tasks running during preparation. Explain the application launch/restart
-steps and wait for my downtime approval before authorization handoff. Keep startup authorization
-in the private process pipe; do not print it or save it. Do not request provider API keys.
-
-After I restart, verify MCP and Skill loading, then perform connection-only acceptance.
-Ask separately before any model request. Report setup, connection and live-task results separately.
+Use the local personal copy at %USERPROFILE%\Tools\Codex-DSH-Orchestrator-personal.
+Do not clone or add a remote for the source project. Run npm ci and npm run check, then verify
+that the dsh_agentlink MCP entry points to this checkout's dist/index.js. Preserve unrelated
+configuration. Do not restart apps or send a real model task unless I ask for that separately.
+Report setup, connection and live-task results separately.
 ```
 
 ### Manual setup and verification
 
-Clone a fresh copy on each machine:
+Verify the local personal copy:
 
-```sh
-git clone https://github.com/Fly2Kiana/Codex-DSH-Orchestrator.git
-cd Codex-DSH-Orchestrator
+```powershell
+Set-Location (Join-Path $env:USERPROFILE 'Tools/Codex-DSH-Orchestrator-personal')
 npm ci
 npm run check
 ```
@@ -72,9 +62,9 @@ npm run setup -- --yes --gateway --desktop-auto --no-preset
 
 Setup registers the bridge, keeps `approval_mode = "prompt"` for approvals and copies `SKILL.md` plus `agents/openai.yaml`. Conflicting MCP or Skill content requires `--replace` or `--replace-skill`, respectively. Review the conflict first. `--no-skill` opts out of Skill installation. Successful replacements create backups; if only one part succeeds, review the reported state before retrying.
 
-The official Gateway uses a private in-memory authorization handoff from Desktop to a newly launched Codex process. **This step starts Desktop and Codex and requires both apps to be quit first. Finish active work before following the [Windows/macOS startup instructions](docs/official-desktop-gateway.md#operator-startup).** Keep that terminal open during use.
+This personal copy does not require a startup script. MCP path changes take effect after Codex reloads the MCP server.
 
-After the controlled launch, check `/mcp` or Settings for `dsh_agentlink`, and use `/skills` or `$codex-dsh-orchestrator` to confirm Skill discovery. A connection-only `dsh_host_status` then checks admission without creating a task or invoking a model. Unlike doctor, this call can exchange authorization and create a Gateway API Peer. Doctor deliberately reports Gateway admission as `not_probed`.
+After reload, check `/mcp` or Settings for `dsh_agentlink` and confirm its entry points to this personal copy. A connection-only `dsh_host_status` checks admission without creating a task or invoking a model. Unlike doctor, this call can exchange authorization and create a Gateway API Peer. Doctor deliberately reports Gateway admission as `not_probed`.
 
 ### Portability and rollback
 
@@ -114,7 +104,7 @@ Model routing is opt-in and backward-compatible for both delegation and follow-u
 
 Flash recognizes `deepseek-flash` and the legacy `deepseek-v4-flash`; Pro uses `deepseek-v4-pro`. An unavailable Pro is refused, and account/API-key providers stay separate. The bridge reads the Host catalog again after selection. Delegate and follow-up results report `modelRouting.persistsAsDshDefault=true` when selection saves the global default; a verification failure can leave that side effect even though no prompt was sent.
 
-The official rc.3 session catalog omits image modalities, so a Vision display name alone cannot enable native vision. ModLens Flash is reserved for one fallback after the approved visual route exhausts bounded qualifying failures; invalid input, missing models, permissions and configuration errors do not qualify. The prompt write is never replayed. Explicit legacy `modlens-flash` remains accepted when visual-policy fields are omitted.
+The DSH `0.3.0-rc.4` `models/catalog` schema omits image modalities, so a Vision display name alone cannot enable native vision. ModLens Flash is reserved for one fallback after the approved visual route exhausts bounded qualifying failures; invalid input, missing models, permissions and configuration errors do not qualify. The prompt write is never replayed. Explicit legacy `modlens-flash` remains accepted when visual-policy fields are omitted.
 
 Routing policy is covered by automated tests. Current native vision, ModLens and fallback provider execution still need live qualification. [Gateway capabilities](docs/official-desktop-gateway.md#models-and-capabilities) describes the exact limits and the legacy Code Mode handoff.
 

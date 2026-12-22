@@ -32,7 +32,7 @@ test("official session adapter preserves create/model/prompt contracts and durab
     resolve: async () => ({ baseUrl: host.baseUrl, source: "configured" }) }, getConnectToken: () => "fixture", timeoutMs: 1_000 });
   const api = new GatewayDshClient(wire, 1_000);
   host.handle("session/create", ({ request }) => ({ sessionId: request.sessionId ?? "sample" }));
-  host.handle("session/modelCatalog", () => ({
+  host.handle("models/catalog", () => ({
     default: { provider: "deepseek-account", model: "deepseek-flash" }, routableProviders: ["deepseek-account"],
     groups: [{ id: "deepseek-account", name: "Account", models: [{ id: "deepseek-flash", name: "Flash" }] }], failures: [],
   }));
@@ -52,6 +52,73 @@ test("official session adapter preserves create/model/prompt contracts and durab
     assert.equal(getDshUnaryMetadata(result).issuedRpcId, request.args.request.requestId);
     assert.equal(getDshUnaryMetadata(result).method, "session.prompt");
     assert.equal(host.requests.filter((item) => item.method === "session/prompt").length, 1);
+    assert.deepEqual(host.requests.map((item) => item.method), [
+      "session/create", "models/catalog", "session/projections", "session/prompt",
+    ]);
+  } finally { wire.close(); await host.close(); }
+});
+
+test("model inspection falls back to the legacy catalog only when the current endpoint is unsupported", async () => {
+  const host = await startMockGatewayHost({ missingMethods: ["models/catalog"] });
+  const wire = new GatewayConnection({ endpoint: { mode: "static",
+    resolve: async () => ({ baseUrl: host.baseUrl, source: "configured" }) },
+    getConnectToken: () => "fixture", timeoutMs: 1_000 });
+  const api = new GatewayDshClient(wire, 1_000);
+  host.handle("session/modelCatalog", () => ({
+    default: { provider: "deepseek-account", model: "deepseek-flash" }, routableProviders: ["deepseek-account"],
+    groups: [{ id: "deepseek-account", name: "Account", models: [{ id: "deepseek-flash", name: "Flash" }] }], failures: [],
+  }));
+  host.handle("session/projections", () => ({ kind: "sequenced", asOfSeq: 0, values: {
+    modelSelection: { next: { provider: "deepseek-account", model: "deepseek-flash" }, lastUsed: null },
+  } }));
+  try {
+    assert.deepEqual((await api.sessionModels("sample")).current, {
+      provider: "deepseek-account", model: "deepseek-flash",
+    });
+    assert.deepEqual(host.requests.map((item) => item.method), [
+      "models/catalog", "session/modelCatalog", "session/projections",
+    ]);
+    assert.equal(host.connectCount, 1, "an unsupported read-only endpoint does not revoke the healthy API Peer");
+  } finally { wire.close(); await host.close(); }
+});
+
+test("current model catalog accepts a model with no advertised reasoning efforts", async () => {
+  const host = await startMockGatewayHost();
+  const wire = new GatewayConnection({ endpoint: { mode: "static",
+    resolve: async () => ({ baseUrl: host.baseUrl, source: "configured" }) },
+    getConnectToken: () => "fixture", timeoutMs: 1_000 });
+  const api = new GatewayDshClient(wire, 1_000);
+  host.handle("models/catalog", () => ({ default: { provider: "deepseek-account", model: "deepseek-flash" },
+    routableProviders: ["deepseek-account"], failures: [], groups: [{ id: "deepseek-account", name: "Account", models: [
+      { id: "deepseek-flash", name: "Flash", reasoning: { efforts: [] },
+        badge: { text: "Available", tone: "success" } },
+    ] }],
+  }));
+  host.handle("session/projections", () => ({ kind: "sequenced", asOfSeq: 0, values: {
+    modelSelection: { next: null, lastUsed: null },
+  } }));
+  try {
+    const models = await api.sessionModels("sample");
+    assert.deepEqual(models.groups[0]?.models[0]?.reasoning, { efforts: [] });
+    assert.equal(models.routable, true);
+  } finally { wire.close(); await host.close(); }
+});
+
+test("model inspection does not fall back when the current catalog response has an incompatible shape", async () => {
+  const host = await startMockGatewayHost();
+  const wire = new GatewayConnection({ endpoint: { mode: "static",
+    resolve: async () => ({ baseUrl: host.baseUrl, source: "configured" }) },
+    getConnectToken: () => "fixture", timeoutMs: 1_000 });
+  const api = new GatewayDshClient(wire, 1_000);
+  host.handle("models/catalog", () => ({ unexpected: true }));
+  host.handle("session/modelCatalog", () => ({
+    default: { provider: "deepseek-account", model: "deepseek-flash" }, routableProviders: ["deepseek-account"],
+    groups: [{ id: "deepseek-account", name: "Account", models: [{ id: "deepseek-flash", name: "Flash" }] }], failures: [],
+  }));
+  try {
+    await assert.rejects(api.sessionModels("sample"), { code: "unsupported_protocol" });
+    assert.deepEqual(host.requests.map((item) => item.method), ["models/catalog"]);
+    assert.equal(host.connectCount, 1);
   } finally { wire.close(); await host.close(); }
 });
 
@@ -82,7 +149,7 @@ test("official model inspection refuses missing selection evidence instead of as
   const wire = new GatewayConnection({ endpoint: { mode: "static", resolve: async () => ({ baseUrl: host.baseUrl, source: "configured" }) },
     getConnectToken: () => "fixture", timeoutMs: 1_000 });
   const api = new GatewayDshClient(wire, 1_000);
-  host.handle("session/modelCatalog", () => ({
+  host.handle("models/catalog", () => ({
     default: { provider: "deepseek-account", model: "deepseek-flash" }, routableProviders: ["deepseek-account"],
     groups: [{ id: "deepseek-account", name: "Account", models: [{ id: "deepseek-flash", name: "Flash" }] }], failures: [],
   }));
@@ -380,7 +447,7 @@ test("official mock Host completes delegate/follow-up/queue cancellation without
   host.handle("session/list", () => ({ items: created ? [{ sessionId: "sample", updatedAt: turns,
     running: false, blank: turns === 0, cwd: home, agentAvailable: true }] : [] }));
   host.handle("session/create", () => { created = true; return { sessionId: "sample" }; });
-  host.handle("session/modelCatalog", () => ({ default: { provider: "deepseek-account", model: "deepseek-flash" },
+  host.handle("models/catalog", () => ({ default: { provider: "deepseek-account", model: "deepseek-flash" },
     routableProviders: ["deepseek-account"], groups: [{ id: "deepseek-account", name: "Account", models: [{ id: "deepseek-flash", name: "Flash" }] }], failures: [] }));
   host.handle("session/projections", () => ({ kind: "sequenced", asOfSeq: events.length - 1,
     values: { modelSelection: { next: null, lastUsed: null } } }));

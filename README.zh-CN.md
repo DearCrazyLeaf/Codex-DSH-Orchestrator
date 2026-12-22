@@ -6,11 +6,13 @@
 
 Codex-DSH-Orchestrator 让 Codex 把有明确范围的任务交给 DeepSeek Harness（DSH），观察进度、继续同一会话并审阅结果。Codex 负责规划与最终验收，DSH 承担实现、代码搜索、重构和测试。
 
+本目录是本机个人维护副本，版本为 `0.1.0-personal.1`。它从上游项目 [Codex-DSH-Orchestrator](https://github.com/Fly2Kiana/Codex-DSH-Orchestrator) 的提交 `f68966d` 建立本地分支 `personal/maintenance`，保留可查阅的历史记录并移除了远端配置。后续维护只在此目录中进行。当前 DSH `0.3.0-rc.4` 使用的模型目录接口为 `models/catalog`，本副本已适配并保留旧版接口的只读回退。详细操作见[个人维护说明](docs/personal-maintenance.zh-CN.md)。
+
 ## 项目边界
 
 connect-only MCP 注册名为 `dsh_agentlink`，连接由用户管理的 DSH Host。Desktop 启动、登录、权限和模型凭据由用户负责，审批需要人工确认。它不是 DSH Cordis bundle，请勿使用 `dsh plugin --profile ... add ...` 安装。
 
-本项目独立维护，派生自 [dsh-Agentlink](https://github.com/hootandy321/dsh-Agentlink)，保留上游 MIT 许可及 [NOTICE](NOTICE) 署名。DeepSeek、OpenAI 和上游维护者不参与本项目维护。
+上游项目本身派生自 [dsh-Agentlink](https://github.com/hootandy321/dsh-Agentlink)。本个人副本保留 MIT 许可及 [NOTICE](NOTICE) 署名，后续由本机维护。
 
 ## 快速上手
 
@@ -22,35 +24,23 @@ connect-only MCP 注册名为 `dsh_agentlink`，连接由用户管理的 DSH Hos
 | 已知 origin 的官方 Gateway | `--gateway --host <origin> --no-preset` |
 | 旧 rc.6 Web Host 或 Windows 社区 Desktop | 参见[旧版配置](docs/manual-configuration.zh-CN.md#旧版-host) |
 
-本源码快照版本为 `0.1.0-alpha.6`，包含 Windows 和 macOS 官方 Desktop 支持。Windows 与 Apple Silicon Mac 均已完成继承当前模型的只读任务及同会话 follow-up。源码通过了 Ubuntu、Windows、macOS 与 Node 22/24/26 的全部九项 CI，以及公开 CodeQL 和维护者作者检查。[验证记录](docs/validation.md)列出实测版本和仍待验证的能力；已发布标签及版本包以 [Releases](https://github.com/Fly2Kiana/Codex-DSH-Orchestrator/releases) 记录为准。
+上游基线版本为 `0.1.0-alpha.6`，包含 Windows 和 macOS 官方 Desktop 支持。Windows 与 Apple Silicon Mac 的历史验收及 CI 记录见[验证记录](docs/validation.md)。这些记录描述上游基线，不代表本个人维护版本的实时验收结果。
 
 ### 推荐：复制给 Agent 的安装 Prompt
 
 ```text
-从 https://github.com/Fly2Kiana/Codex-DSH-Orchestrator 安装到我批准的固定工具目录。
-核对 Node.js 22+、npm、Git 和选定的源码版本，执行 npm ci、npm run check。
-官方 Desktop 先预览：
-npm run setup -- --yes --gateway --desktop-auto --no-preset --dry-run
-
-报告 MCP、Skill 目标及冲突。跨项目使用时选择一个用户级 Skill 位置；
-只在仓库使用时保留 .agents/skills/codex-dsh-orchestrator。
-已装在旧全局位置的 Skill 原地更新。使用 --replace 或 --replace-skill 前先问我。
-只安装审阅后的目标，保留备份；部分成功时报告实际状态。
-
-准备阶段保持我的应用和任务运行。授权交接前，说明哪些应用将启动或重启，等我批准空窗。
-启动授权只经私有进程管道传递，不打印、不保存，也不要向我索要 provider API key。
-
-我重启后，核对 MCP 和 Skill 加载，再做仅连接验收。
-模型调用另行审批。分别报告安装、连接和真实任务结果。
+使用 `%USERPROFILE%\Tools\Codex-DSH-Orchestrator-personal` 中的个人维护副本。
+不要从原作者仓库重新克隆、添加远端或运行会启动应用的脚本。
+先执行 npm ci 和 npm run check，确认 Codex MCP 配置指向该目录的 dist/index.js。
+保留其他配置，不读取或输出 DSH 授权值，不发送真实模型任务。
 ```
 
 ### 手动配置与验收
 
-每台电脑使用独立 clone：
+在本机个人副本中验证：
 
-```sh
-git clone https://github.com/Fly2Kiana/Codex-DSH-Orchestrator.git
-cd Codex-DSH-Orchestrator
+```powershell
+Set-Location (Join-Path $env:USERPROFILE 'Tools/Codex-DSH-Orchestrator-personal')
 npm ci
 npm run check
 ```
@@ -71,9 +61,9 @@ npm run setup -- --yes --gateway --desktop-auto --no-preset
 
 setup 注册 bridge，为审批保留 `approval_mode = "prompt"`，并复制 `SKILL.md` 和 `agents/openai.yaml`。MCP 与 Skill 内容冲突分别需要 `--replace`、`--replace-skill`；先检查冲突再替换。`--no-skill` 跳过 Skill 安装。替换成功时会产生备份；若只完成其中一部分，先核对状态再重试。
 
-官方 Gateway 通过私有内存管道把 Desktop 启动授权交给新启动的 Codex。**这一步会启动 Desktop 和 Codex，执行前需要先正常退出两个应用。请先结束当前工作，再按 [Win/Mac 启动步骤](docs/official-desktop-gateway.md#operator-startup)操作。**使用期间保持该终端运行。
+此个人版本不需要用脚本重新启动 Desktop 或 Codex。MCP 配置变更会在 Codex 重新加载 MCP 时生效，确认当前任务已保存后再重新加载。
 
-受控启动后，通过 `/mcp` 或设置确认 `dsh_agentlink`，用 `/skills` 或 `$codex-dsh-orchestrator` 确认 Skill。随后仅调用 `dsh_host_status` 检查连接，不创建任务、不调用模型。该调用会按需交换授权、建立 Gateway API Peer；doctor 则有意将这一步报告为 `not_probed`。
+重新加载后，通过 `/mcp` 或设置确认 `dsh_agentlink` 指向个人副本。随后仅调用 `dsh_host_status` 检查连接，不创建任务、不调用模型。该调用会按需交换授权、建立 Gateway API Peer；doctor 则有意将这一步报告为 `not_probed`。
 
 ### 换机与回滚
 
@@ -113,7 +103,7 @@ setup 注册 bridge，为审批保留 `approval_mode = "prompt"`，并复制 `SK
 
 Flash 兼容 `deepseek-flash` 与旧 `deepseek-v4-flash`；Pro 使用 `deepseek-v4-pro`。Pro 不可用时拒绝继续，账号与 API Key provider 保持分离。选择后 bridge 会重读目录验证。选择保存为全局默认值时，委派和 follow-up 返回 `modelRouting.persistsAsDshDefault=true`；即使验证失败、尚未发出 prompt，这个副作用也可能已经发生。
 
-官方 rc.3 会话目录省略图片模态信息，因此仅凭 Vision 名称不能启用原生视觉。ModLens Flash 只在获批视觉路由耗尽符合条件的有界重试后尝试一次；无效输入、模型缺失、权限和配置错误不触发备用切换。prompt 写入不自动重试。省略视觉策略字段时，显式旧式 `modlens-flash` 仍保留兼容。
+DSH `0.3.0-rc.4` 的 `models/catalog` schema 未声明图片输入模态，因此仅凭 Vision 名称不能启用原生视觉。ModLens Flash 只在获批视觉路由耗尽符合条件的有界重试后尝试一次；无效输入、模型缺失、权限和配置错误不触发备用切换。prompt 写入不自动重试。省略视觉策略字段时，显式旧式 `modlens-flash` 仍保留兼容。
 
 自动测试已覆盖路由策略；当前原生视觉、ModLens 及备用 provider 执行仍待真实验证。具体能力限制和旧 Code Mode 交接见 [Gateway 说明](docs/official-desktop-gateway.md#models-and-capabilities)。
 

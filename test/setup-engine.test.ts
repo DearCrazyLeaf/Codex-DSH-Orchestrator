@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
-import { chmod, lstat, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
+import { chmod, lstat, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 
 import { atomicInstallText, readConfigSnapshot } from "../src/setup-engine.js";
+import { createSymlinkOrSkip } from "./support/symlink.js";
 
 async function withTempDir(context: { after: (fn: () => unknown) => void }, prefix = "dsh-agentlink-engine-"): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), prefix));
@@ -57,7 +58,7 @@ test("setup engine rejects symlinked and directory targets", async (context) => 
   const targetPath = join(directory, "target.toml");
   const symlinkPath = join(directory, "symlink.toml");
   await writeFile(targetPath, 'model = "target"\n');
-  await symlink(targetPath, symlinkPath);
+  if (!await createSymlinkOrSkip(context, targetPath, symlinkPath)) return;
 
   await assert.rejects(
     () => atomicInstallText({ path: symlinkPath, content: 'model = "new"\n' }),
@@ -234,7 +235,7 @@ test("setup engine snapshot rejects non-file paths without following them", asyn
   const configPath = join(directory, "config.toml");
   await writeFile(configPath, 'model = "target"\n');
   const linkPath = join(directory, "link.toml");
-  await symlink(configPath, linkPath);
+  if (!await createSymlinkOrSkip(context, configPath, linkPath)) return;
 
   await assert.rejects(() => readConfigSnapshot(linkPath), /symlinked config/);
   assert.equal((await lstat(linkPath)).isSymbolicLink(), true);

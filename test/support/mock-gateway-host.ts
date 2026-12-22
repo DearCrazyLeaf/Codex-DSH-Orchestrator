@@ -5,7 +5,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 
 /** Synthetic official Gateway boundary. No provider or real credentials. */
 export async function startMockGatewayHost(options: { socketStatus?: number; rpcStatus?: number; eventAfterReady?: unknown;
-  connectToken?: string } = {}) {
+  connectToken?: string; missingMethods?: string[] } = {}) {
   let cookie = "";
   let connectCount = 0;
   const requests: Array<{ method: string; rpcId: string; args: Record<string, any> }> = [];
@@ -23,6 +23,7 @@ export async function startMockGatewayHost(options: { socketStatus?: number; rpc
     for await (const part of req) text += part;
     const body = JSON.parse(text);
     requests.push({ method: body.method, rpcId: body.rpcId, args: body.payload.args });
+    if (options.missingMethods?.includes(body.method)) { res.writeHead(404).end(); return; }
     const handler = handlers.get(body.method);
     const result = errors.has(body.method) ? { ok: false, error: errors.get(body.method) } : handler === undefined
       ? { ok: false, error: { code: "test/unexpected-endpoint", message: "unexpected endpoint", details: {} } }
