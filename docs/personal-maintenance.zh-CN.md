@@ -4,6 +4,8 @@
 
 个人副本位于 `%USERPROFILE%\Tools\Codex-DSH-Orchestrator-personal`，当前包版本为 `0.1.0-personal.1`，维护分支为 `personal/maintenance`。它从上游提交 `f68966d` 分出，保留原有 Git 历史供本机查阅，并已移除 `origin` 远端配置。后续更新在本地完成，不会自动跟随原作者仓库。
 
+截至 2026 年 12 月 22 日，上游发布页最新条目仍为 `v0.1.0-alpha.6`，与本副本的起始提交一致。后续维护无需重新追随上游发布，除非用户明确要求比对或合并变更。
+
 原工作目录里已有的 `package-lock.json` 修改也一并保留。它更新了若干传递依赖的补丁版本，没有更改直接依赖范围。
 
 ## 当前 DSH 适配
@@ -36,4 +38,4 @@ npm run check
 
 如需重新安装其他人的副本或跨机器同步，应通过用户指定的私有方式完成。当前仓库没有配置远端。
 
-DSH 官方发布记录见 [DeepSeek Harness Releases](https://github.com/deepseek-ai/deepseek-harness/releases)。
+DSH 官方发布记录见 [DeepSeek Harness Releases](https://github.com/deepseek-ai/deepseek-harness/releases)。上游桥接器来源可查阅[原作者发布记录](https://github.com/Fly2Kiana/Codex-DSH-Orchestrator/releases)。
